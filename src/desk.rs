@@ -14,11 +14,12 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 type Pos = (i32, i32);
 type Icons = HashMap<String, Pos>;
 
+/// 自动隐藏只是临时改变工作区。重启三秒整理会把期间的手动移动误当作 Explorer 重排。
 pub enum Change { Layout, AutoHide }
 
 impl Change {
     pub fn needs_snapshot(self, previous: &[[i32; 4]], next: &[[i32; 4]]) -> bool {
-        !previous.is_empty() && previous != next
+        matches!(self, Self::Layout) && !previous.is_empty() && previous != next
     }
 }
 
