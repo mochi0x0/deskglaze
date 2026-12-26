@@ -1,0 +1,38 @@
+name: Windows x64 验证构建
+on:
+  push:
+    branches: [ci/windows-x64]
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.repository == 'mochi0x0/deskglaze'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 运行全部测试
+        run: .github/test.ps1
+      - name: 编译发布版
+        run: cargo build --release --locked
+      - name: 核对 x64 架构并整理文件
+        run: |
+          $exe = 'target/release/deskglaze.exe'
+          $bytes = [IO.File]::ReadAllBytes($exe)
+          $machine = [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 60) + 4)
+          if ($machine -ne 0x8664) { throw "程序架构错误：$machine" }
+          New-Item -ItemType Directory DeskGlaze
+          Copy-Item -LiteralPath $exe, 'LICENSE', 'dist/恢复系统任务栏.cmd' -Destination DeskGlaze
+      - name: 上传测试包
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: DeskGlaze-windows-x64
+          path: DeskGlaze/
+          if-no-files-found: error
+          retention-days: 7
